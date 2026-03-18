@@ -971,7 +971,7 @@ let idfMap = {};
 let isBotTyping = false;
 
 // Stop words comunes
-const stopWords = new Set(['para', 'como', 'cual', 'esto', 'esta', 'estan', 'son', 'los', 'las', 'que', 'con', 'por', 'del', 'una', 'uno', 'unos', 'unas']);
+const stopWords = new Set(['para', 'como', 'cual', 'esto', 'esta', 'estan', 'son', 'los', 'las', 'que', 'con', 'por', 'del', 'una', 'uno', 'unos', 'unas', 'hay', 'tiene', 'tienen', 'cuanto', 'cuantos', 'cuanta', 'cuantas', 'sobre']);
 
 // Tokenización con stemming
 function tokenize(text) {
@@ -983,12 +983,12 @@ function tokenize(text) {
     if (t.startsWith('precio') || t.startsWith('cuest') || t === 'valen' || t === 'dolares') return 'precio';
     if (t === 'envio' || t === 'envios' || t === 'mandan') return 'envio';
     if (t === 'garantia' || t === 'garantias' || t === 'aseguran') return 'garantia';
-    if (t.startsWith('cargador') || t === 'cargadores') return 'cargador'; // Strict cargador, not carga/cargar
+    if (t.startsWith('cargador') || t === 'cargadores') return 'cargador'; 
     if (t.startsWith('audifon') || t.startsWith('auricular') || t.startsWith('casco')) return 'audifono';
-    if (t.startsWith('protec') || t.startsWith('mica') || t.startsWith('vidrio')) return 'protector';
+    if (t.startsWith('protec') || t.startsWith('mica') || t.startsWith('vidrio') || t === 'zafiro' || t === 'sapphire') return 'protector';
     if (t.startsWith('unid') || t.startsWith('stock') || t.startsWith('invent')) return 'unidades';
     if (t.startsWith('compati') || t.startsWith('sirve') || t.startsWith('funciona')) return 'compatible';
-    if (t === 'tipo' || t === 'tipos' || t === 'cuales' || t === 'cuantos' || t === 'modelos') return 'tipos';
+    if (t === 'tipo' || t === 'tipos' || t === 'cuales' || t === 'modelo' || t === 'modelos') return 'tipos';
     return t;
   }).filter(t => t.length > 2 && !stopWords.has(t)); 
 }
@@ -1089,12 +1089,33 @@ function getBestMatches(queryText) {
     // Reglas de negocio duras (Combinaciones específicas)
     if (rawQuery.includes('precio') && rawSentence.includes('usd')) score += 1.5;
     if (rawQuery.includes('precio') && rawSentence.includes('cuesta')) score += 1.0;
-    if (rawQuery.includes('unidades') && rawSentence.includes('unidades')) score += 1.5;
+    
+    // Boost para inventario (unidades) si se pregunta específicamente por stock
+    if ((rawQuery.includes('unidade') || rawQuery.includes('stock') || rawQuery.includes('inventari')) && 
+        (rawSentence.includes('unidade') || rawSentence.includes('stock') || rawSentence.includes('quedan') || rawSentence.includes('disponemos'))) {
+        score += 3.0; // Boost fuerte para que los counts ganen
+    }
+    
     if (rawQuery.includes('cargador') && rawSentence.includes('gan')) score += 0.5;
     
     // Si buscamos tipos de productos y esta es una oración resumen, forzamos un mega-boost
     if ((rawQuery.includes('tipo') || rawQuery.includes('cuales') || rawQuery.includes('modelo')) && rawSentence.includes('tipos de')) {
         score += 4.0;
+    }
+    
+    // Aislamiento de Categorias Estricto: Evitar que una oración de audífonos se cruce en una pregunta de protectores
+    let targetSubjects = [];
+    if (rawQuery.includes('protector')) targetSubjects.push('protector', 'shield', 'zafiro', 'sapphire', 'ceramico', 'mica');
+    if (rawQuery.includes('cargador') || rawQuery.includes('cargadores')) targetSubjects.push('cargador', 'gan', 'watts', '65w', '140w');
+    if (rawQuery.includes('audifono') || rawQuery.includes('auricular')) targetSubjects.push('audifono', 'conduccion', 'osea', 'pro', 'audio');
+    
+    if (targetSubjects.length > 0) {
+        // La oración debe contener AL MENOS UN término de la categoría destino
+        let hasRelevantTerm = targetSubjects.some(t => rawSentence.includes(t));
+        // Si no tiene nada que ver con la categoría preguntada, aplasta el score
+        if (!hasRelevantTerm) {
+            score *= 0.1;
+        }
     }
 
     return { ...sentence, score };
@@ -1121,12 +1142,13 @@ function generateAnswer(query) {
   // Tomemos hasta las top 2 - 3 oraciones relevantes
   let answerParts = [topMatches[0].text];
   
+  // Umbral ajustado: Solo junta si el score es razonablemente fuerte (>60%)
   if (topMatches[1] && topMatches[1].score > (topMatches[0].score * 0.6)) {
      if (!answerParts.includes(topMatches[1].text)) {
          answerParts.push(topMatches[1].text);
      }
   }
-  if (topMatches[2] && topMatches[2].score > (topMatches[0].score * 0.7)) {
+  if (topMatches[2] && topMatches[2].score > (topMatches[0].score * 0.65)) {
      if (!answerParts.includes(topMatches[2].text)) {
          answerParts.push(topMatches[2].text);
      }
