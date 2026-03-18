@@ -1,0 +1,104 @@
+=== CONTEXTO DEL MUNDO ===
+Bienvenido a Tech-Quest, el principal proveedor clandestino de hardware y modificaciones para smartphones en el sector de Neo-Tokio, año 2026. Somos especialistas en equipo de supervivencia urbana digital.
+Nuestro objetivo es equipar a corredores y ciudadanos con la tecnología más avanzada antes de que las megacorporaciones la monopolicen.
+Tech-Quest garantiza todos sus productos por 2 años contra fallos térmicos e impactos cinéticos.
+Para envíos, utilizamos drones sigilosos de entrega en el mismo día dentro del sector, y mensajeros terrestres blindados para las afueras.
+
+=== RESUMEN DE TIPOS DE PRODUCTOS ===
+Actualmente ofrecemos dos tipos de cargadores: el Cargador GaN 65W y el Cargador GaN 140W.
+En cuanto a defensa táctil, existen dos tipos de protectores: el Protector Cerámico 9H estándar y el Shield Ultra Sapphire con privacidad.
+Para comunicaciones, disponemos de dos tipos de audífonos: los Audífonos de Conducción Ósea y la versión avanzada PRO con cancelación de ruido.
+
+=== PRODUCTO: CARGADOR GAN 65W ===
+El Cargador GaN de 65W es tu unidad de energía táctica básica. Cuesta 34.99 USD.
+Usa tecnología de Nitruro de Galio (GaN III) en lugar de silicio antiguo, lo que lo hace mucho más pequeño y frío bajo presión.
+Cuenta con 1 puerto USB-C y 1 puerto USB-A, ideal para operar dos dispositivos a la vez.
+Proporciona hasta 65W mediante el protocolo Power Delivery (PD 3.1).
+Es compatible con iPhone 15, iPhone 16, iPhone 17, Samsung Galaxy S24, Galaxy S25, Pixel 9, Pixel 10, tablets como iPad Air o Pro, y consolas como Steam Deck y Nintendo Switch.
+Pesa sólo 112 gramos, perfecto para el bolsillo de un abrigo.
+
+=== PRODUCTO: CARGADOR GAN 140W ===
+El Cargador GaN de 140W (Hyper-Core) es la estación de energía definitiva. Cuesta 59.99 USD.
+Combina tecnología GaN III y Carburo de Silicio (SiC) para mantener temperaturas bajas incluso empujando 140W de potencia bruta.
+Tiene 3 puertos USB-C. Típicamente divide su energía en 100W, 30W y 10W cuando los tres están en uso simultáneo.
+Carga fácilmente laptops de alto consumo como la MacBook Pro de 16 pulgadas, Dell XPS o Framework Laptops, además de tu smartphone al mismo tiempo.
+Compatible con el protocolo PD 3.1 EPR (Extended Power Range).
+Pesa 198 gramos e incluye certificaciones MFi, UL y CE.
+
+=== PRODUCTO: PROTECTOR CERÁMICO 9H ===
+El Escudo Protector Cerámico 9H es la armadura estándar para pantallas de cristal vulnerable. Cuesta 18.99 USD.
+Fabricado de cerámica nano-cristalina, no es el típico cristal templado barato.
+Su dureza es de 9H en la escala Mohs real (casi tan duro como un rubí), por lo que es inmune a llaves, monedas e incluso arena o cuarzo.
+Tiene un grosor de sólo 0.33 milímetros y permite pasar el 99.7% de la luz pura de la pantalla OLED.
+Incluye tratamiento de Oleofobia de doble capa para repeler manchas biológicas, aceite y grasa de los dedos.
+Con sus bordes curvados 3D, se ajusta perfectamente a dispositivos como el iPhone 16 Pro Max, Samsung S25 Ultra, Pixel 10 Pro, Xiaomi 15 Pro y OnePlus 13.
+
+=== PRODUCTO: SHIELD ULTRA SAPPHIRE ===
+El Shield Ultra Sapphire (Zafiro Sintético) es hardware militar para civiles paranoides. Cuesta 29.99 USD.
+Esencialmente fundimos zafiro sintético y cerámica para crear el panel transparente más duro disponible en el mercado negro (dureza sub-diamante 9+ Mohs).
+Tiene apenas 0.28 milímetros de grosor y una transmitancia del 99.2%.
+Su característica asesina (killer feature) es el Filtro de Privacidad integrado a 28 grados. Nadie parado a tu lado podrá ver tus credenciales u operaciones en pantalla, solo verán oscuridad.
+También tiene un acabado mate anti-reflejo que neutraliza el resplandor de los drones de búsqueda nocturnos o luces de calle, y triple capa de oleofobia.
+Diseñado para pantallas totalmente planas del iPhone 16 Pro, iPhone 16 Pro Max, Pixel 10 Pro XL y Samsung S25 Ultra.
+
+=== PRODUCTO: AUDÍFONOS CONDUCCIÓN ÓSEA ===
+Los Audífonos de Conducción Ósea son equipo de audio open-ear táctico. Cuestan 79.99 USD.
+No van dentro del oído. Vibran contra tus pómulos enviando el sonido directamente a tu nervio auditivo mediante un transductor piezoeléctrico.
+Esto te permite escuchar tu entorno urbano (sirenas, persecuciones, conversaciones) mientras mantienes tu comm-link abierto.
+Utiliza Bluetooth 5.4 LE Audio y soporta códecs SBC, AAC y aptX Adaptive.
+Tienen certificación IP68, lo que significa que puedes sumergirte hasta 1 metro de profundidad o correr bajo lluvia ácida severa sin dañarlos.
+Pesan 26 gramos y su batería dura 8 horas ininterrumpidas (carga total en 1.5 horas).
+Compatibles universalmente con iOS 16+, Android 12+, Windows y smartwatches de Garmin o Wahoo.
+
+=== PRODUCTO: CONDUCCIÓN ÓSEA PRO ===
+Los Audífonos de Conducción Ósea PRO son nuestro sistema neuro-acústico de élite. Cuestan 129.99 USD.
+Añaden algo que parecía imposible: Cancelación Activa de Ruido (ANC híbrido) direccional, neutralizando frecuencias específicas ambientales a voluntad.
+Cuenta con audio espacial y seguimiento de cabeza 6DOF (Head Tracking) para una inmersión holográfica de 360 grados.
+Transmite audio en calidad sin pérdida a través de códecs ultrarrápidos como LDAC, aptX Lossless y LC3plus gracias a Bluetooth 5.4 LE multipunto.
+La batería proporciona 10 horas de uso con ANC activado o 14 horas apagado.
+Pesa 32 gramos y tiene certificación IP67. Compatible con Dolby Atmos, Sony 360 Reality Audio y hardware Snapdragon Sound.
+
+=== TECNOLOGÍA: ¿QUÉ ES GAN? ===
+GaN significa Nitruro de Galio. Es un material semiconductor de la era espacial que reemplaza al viejo silicio en los cargadores modernos.
+Puede conducir voltajes más altos de manera mucho más rápida y eficiente. Por eso nuestros cargadores no se sobrecalientan y tienen el tamaño de una caja de fósforos a pesar de entregar hasta 140 Watts de potencia al dispositivo.
+
+=== TECNOLOGÍA: ZAFIRO VS CRISTAL TEMPLADO ===
+El cristal templado es vidrio refinado, el zafiro es cristal cultivado artificialmente de óxido de aluminio.
+En la escala de Mohs, la arena y el cuarzo (nivel 7 de dureza) pueden rayar fácilmente el cristal templado normal, sin importar qué afirmen las marcas en sus cajas.
+El zafiro real tiene dureza 9. Solo el diamante (10) o el moissanite (9.25) pueden rayarlo. Gastar en un Shield Sapphire es asegurarse de que tu pantalla frontal vivirá más que el propio teléfono.
+
+=== PREGUNTAS FRECUENTES ===
+¿Hacen envíos internacionales? No, actualmente nuestras células logísticas solo operan entregas en toda la zona metropolitana de Neo-Tokio y la cuenca de Mega-Kanto.
+¿Aceptan créditos corporativos? Solo aceptamos transferencias criptográficas encriptadas de red abierta, tokens estandarizados o créditos certificados no rastreables.
+¿Qué pasa si mi paquete es interceptado? Te enviaremos un reemplazo sin costo usando un dron clase orbital. Operar en este mundo requiere garantías estrictas.
+¿Tienen una tienda física? No seas ridículo.
+¿Podrían añadir un tracker de malware al software de mi teléfono al enchufar el cargador? Nuestros cargadores GaN cortan los canales de datos por hardware. Son módulos estúpidos que solo administran voltaje; tus terminales están a salvo de ataques DPA.
+
+=== INVENTARIO Y UNIDADES ===
+Actualmente tenemos 450 unidades en stock del Cargador GaN 65W.
+El inventario del Cargador GaN 140W cuenta con 120 unidades de grado premium.
+Quedan 850 unidades del Protector Cerámico 9H en nuestro almacén principal.
+Solo disponemos de 50 unidades limitadas del Shield Ultra Sapphire debido a la escasez de zafiro en bruto.
+Mantenemos 300 unidades de los Audífonos de Conducción Ósea estándar listas para despachar.
+El stock de los Audífonos Conducción Ósea PRO es críticamente bajo, con solo 15 unidades restantes.
+
+=== LISTA DE PRECIOS RÁPIDA ===
+El precio del Cargador GaN 65W es de $34.99 USD.
+El precio del Cargador GaN 140W es de $59.99 USD.
+El precio del Protector Cerámico 9H es de $18.99 USD.
+El precio del Shield Ultra Sapphire con privacidad es de $29.99 USD.
+El precio de los Audífonos de Conducción Ósea es de $79.99 USD.
+El precio de los Audífonos PRO de Conducción Ósea con ANC es de $129.99 USD.
+Tenemos descuentos por volumen: si compras más de 10 unidades de cualquier producto, aplica un 15% de reducción.
+
+=== COMPATIBILIDADES EXTRA ===
+El cargador GaN 65W carga un iPhone 15 o iPhone 16 del 0 al 50% en tan solo 25 minutos.
+El cargador GaN 140W es el único certificado para cargar la MacBook Pro 16" M3 Max a máxima velocidad mediante MagSafe 3.
+Los protectores Cerámicos 9H son compatibles con fundas Otterbox o Spigen, no levantan las esquinas al usarse juntos.
+El Shield Ultra Sapphire interferirá ligeramente con los lectores de huellas ultrasónicos (como los del Samsung S24); deberás registrar tu huella de nuevo tras instalarlo.
+Nuestros audífonos de conducción ósea pueden emparejarse con 2 dispositivos simultáneamente gracias a su conectividad multipunto.
+
+=== SOLUCIÓN DE PROBLEMAS ===
+Si tu cargador GaN se calienta demasiado al tocarlo, es normal si está entregando su potencia máxima de forma constante durante más de una hora.
+Si los audífonos de conducción ósea hacen un zumbido agudo, limpia los terminales de carga magnética con alcohol isopropílico.
+Si instalaste el protector y quedaron burbujas de aire, utiliza la tarjeta plástica incluida envuelta en microfibra para empujarlas hacia los bordes. Desaparecerán 24 horas después.
