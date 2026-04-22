@@ -958,206 +958,186 @@ function pulseGlow() {
 pulseGlow();
 
 /* ============================================================
-   CHATBOT RAG OMEGA-BOT LOGIC (TF-IDF)
+   CHATBOT — ARQUITECTURA RAG REAL
+   Retriever: TF-IDF (JS local, sin API)
+   Generator: Groq API LLM (llama-3.3-70b-versatile)
    ============================================================ */
-const chatBtn = document.getElementById('chatBtn');
-const chatWindow = document.getElementById('chatWindow');
+const GROQ_API_KEY = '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';
+const GROQ_MODEL   = 'llama-3.3-70b-versatile';
+const GROQ_URL     = 'https://api.groq.com/openai/v1/chat/completions';
+const TOP_K        = 3; // Cuántos fragmentos recuperar
+
+const chatBtn      = document.getElementById('chatBtn');
+const chatWindow   = document.getElementById('chatWindow');
 const chatMessages = document.getElementById('chatMessages');
-const chatInput = document.getElementById('chatInput');
-const chatSendBtn = document.getElementById('chatSendBtn');
+const chatInput    = document.getElementById('chatInput');
+const chatSendBtn  = document.getElementById('chatSendBtn');
 
-let knowledgeBaseSentences = [];
-let idfMap = {};
-let isBotTyping = false;
+/* -------- Estado -------- */
+let knowledgeChunks = [];   // Array de { title, text, tokens }
+let idfMap          = {};
+let isBotTyping     = false;
+let kbReady         = false;
 
-// Stop words comunes
-const stopWords = new Set(['para', 'como', 'cual', 'esto', 'esta', 'estan', 'son', 'los', 'las', 'que', 'con', 'por', 'del', 'una', 'uno', 'unos', 'unas', 'hay', 'tiene', 'tienen', 'cuanto', 'cuantos', 'cuanta', 'cuantas', 'sobre']);
+/* ============================================================
+   MÓDULO RETRIEVER — TF-IDF
+   Convierte conocimiento.txt en chunks semánticos y calcula IDF
+   ============================================================ */
 
-// Tokenización con stemming
+// Stop-words en español
+const STOP_WORDS = new Set([
+  'para','como','cual','cuales','esto','esta','estas','estos','estan',
+  'son','los','las','que','con','por','del','una','uno','unos','unas',
+  'hay','tiene','tienen','cuanto','cuantos','cuanta','cuantas','sobre',
+  'mas','muy','sus','ser','fue','han','sin','nos','pero','ese','esa',
+]);
+
+/* Tokenización + stemming ligero */
 function tokenize(text) {
   const norm = text.toLowerCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // Sin tildes
-    .replace(/[^\w\s]/g, ''); // Sin signos
-    
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\w\s]/g, '');
+
   return norm.split(/\s+/).map(t => {
-    if (t.startsWith('precio') || t.startsWith('cuest') || t === 'valen' || t === 'dolares') return 'precio';
-    if (t === 'envio' || t === 'envios' || t === 'mandan') return 'envio';
-    if (t === 'garantia' || t === 'garantias' || t === 'aseguran') return 'garantia';
-    if (t.startsWith('cargador') || t === 'cargadores') return 'cargador'; 
-    if (t.startsWith('audifon') || t.startsWith('auricular') || t.startsWith('casco')) return 'audifono';
-    if (t.startsWith('protec') || t.startsWith('mica') || t.startsWith('vidrio') || t === 'zafiro' || t === 'sapphire') return 'protector';
-    if (t.startsWith('unid') || t.startsWith('stock') || t.startsWith('invent')) return 'unidades';
-    if (t.startsWith('compati') || t.startsWith('sirve') || t.startsWith('funciona')) return 'compatible';
-    if (t === 'tipo' || t === 'tipos' || t === 'cuales' || t === 'modelo' || t === 'modelos') return 'tipos';
+    if (/^cuest|^precio|^valen|^dolar/.test(t)) return 'precio';
+    if (/^envi|^despacho|^mandan/.test(t))      return 'envio';
+    if (/^garant/.test(t))                       return 'garantia';
+    if (/^cargador/.test(t))                     return 'cargador';
+    if (/^audifon|^auricular|^casco/.test(t))    return 'audifono';
+    if (/^protec|^mica|^vidrio|^zafiro|^sapphire/.test(t)) return 'protector';
+    if (/^unid|^stock|^invent/.test(t))          return 'unidades';
+    if (/^compat|^sirve|^funciona/.test(t))      return 'compatible';
+    if (/^tipo|^modelo/.test(t))                 return 'tipo';
     return t;
-  }).filter(t => t.length > 2 && !stopWords.has(t)); 
+  }).filter(t => t.length > 2 && !STOP_WORDS.has(t));
 }
 
-// Global IDF Calculator
-function calculateIDF(sentences) {
-  const docCount = sentences.length;
-  const dfMap = {};
-  
-  sentences.forEach(s => {
-    const uniqueTokens = new Set(s.tokens);
-    uniqueTokens.forEach(t => {
-      dfMap[t] = (dfMap[t] || 0) + 1;
-    });
+/* IDF global sobre todos los chunks */
+function buildIDF(chunks) {
+  const N = chunks.length;
+  const df = {};
+  chunks.forEach(c => {
+    new Set(c.tokens).forEach(t => { df[t] = (df[t] || 0) + 1; });
   });
-
-  const idfs = {};
-  for (const token in dfMap) {
-    // Standard IDF formula: log(N / DF)
-    idfs[token] = Math.log(docCount / dfMap[token]);
-  }
-  return idfs;
+  const idf = {};
+  for (const t in df) idf[t] = Math.log(N / df[t]);
+  return idf;
 }
 
-// Cargar conocimiento.txt y separarlo por ORACIONES
+/* Carga conocimiento.txt y lo divide en chunks por bloque (===) */
 async function loadKnowledge() {
-  try {
-    const res = await fetch('conocimiento.txt');
-    if (!res.ok) throw new Error('Network error');
-    const text = await res.text();
-    
-    // Split por títulos (===), luego split por punto o salto de línea para obtener oraciones
-    const blocks = text.split('===').map(c => c.trim()).filter(c => c.length > 5);
-    let allSentences = [];
-    
-    blocks.forEach(block => {
-      // Remover la primera línea si parece un título (todo mayúsculas) y extraer el resto
-      const lines = block.split('\n');
-      let content = block;
-      if (lines.length > 1 && lines[0].length < 60) {
-        content = lines.slice(1).join(' ');
-      }
-      
-      // Separar por punto, salto de línea o punto y coma
-      const subSentences = content.split(/[\n\r.;]+/);
-      subSentences.forEach(s => {
-        const cleanS = s.trim();
-        if (cleanS.length > 5) { // Acepta oraciones un poco más cortas
-          const tokens = tokenize(cleanS);
-          if (tokens.length > 0) {
-            allSentences.push({
-              text: cleanS + (cleanS.endsWith('?') || cleanS.endsWith('!') ? '' : '.'),
-              tokens: tokens
-            });
-          }
-        }
-      });
-    });
-    
-    knowledgeBaseSentences = allSentences;
-    idfMap = calculateIDF(knowledgeBaseSentences);
-    
-    chatMessages.innerHTML = '';
-    appendBotMessage('Conexión establecida. Banco de datos cargado. ¿En qué puedo ayudarte hoy?');
-  } catch (err) {
-    chatMessages.innerHTML = '';
-    appendBotMessage('Hubo un problema sincronizando la base de datos.');
-    console.error('Bot Error:', err);
-  }
-}
+  const res  = await fetch('conocimiento.txt');
+  const text = await res.text();
 
-// RAG: Calcular TF-IDF Score
-function getBestMatches(queryText) {
-  const queryTokens = tokenize(queryText);
-  if (!queryTokens.length) return [];
-  
-  const rawQuery = queryText.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  // Cada bloque delimitado por === se convierte en un chunk con su título
+  const raw = text.split('===').map(s => s.trim()).filter(s => s.length > 10);
 
-  const scoredSentences = knowledgeBaseSentences.map(sentence => {
-    let score = 0;
-    
-    // Calcular TF (Term Frequency) por token para esta oración y multiplicar por IDF
-    queryTokens.forEach(token => {
-      const tf = sentence.tokens.filter(t => t === token).length;
-      if (tf > 0 && idfMap[token]) {
-         // Sublinear TF scaling (1 + log(tf)) * idf
-         score += (1 + Math.log(tf)) * idfMap[token];
-      }
-    });
-    
-    // Penalizar oraciones muy cortas respondiendo cosas generales que matchean una sola keyword común
-    if (score > 0 && sentence.tokens.length < 3) score *= 0.9;
-    
-    // Exact string / Regex bonus
-    const rawSentence = sentence.text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    if (rawSentence.includes(rawQuery) && rawQuery.length > 4) score += 2.0;
-
-    // Reglas de negocio duras (Combinaciones específicas)
-    if (rawQuery.includes('precio') && rawSentence.includes('usd')) score += 1.5;
-    if (rawQuery.includes('precio') && rawSentence.includes('cuesta')) score += 1.0;
-    
-    // Boost para inventario (unidades) si se pregunta específicamente por stock
-    if ((rawQuery.includes('unidade') || rawQuery.includes('stock') || rawQuery.includes('inventari')) && 
-        (rawSentence.includes('unidade') || rawSentence.includes('stock') || rawSentence.includes('quedan') || rawSentence.includes('disponemos'))) {
-        score += 3.0; // Boost fuerte para que los counts ganen
-    }
-    
-    if (rawQuery.includes('cargador') && rawSentence.includes('gan')) score += 0.5;
-    
-    // Si buscamos tipos de productos y esta es una oración resumen, forzamos un mega-boost
-    if ((rawQuery.includes('tipo') || rawQuery.includes('cuales') || rawQuery.includes('modelo')) && rawSentence.includes('tipos de')) {
-        score += 4.0;
-    }
-    
-    // Aislamiento de Categorias Estricto: Evitar que una oración de audífonos se cruce en una pregunta de protectores
-    let targetSubjects = [];
-    if (rawQuery.includes('protector')) targetSubjects.push('protector', 'shield', 'zafiro', 'sapphire', 'ceramico', 'mica');
-    if (rawQuery.includes('cargador') || rawQuery.includes('cargadores')) targetSubjects.push('cargador', 'gan', 'watts', '65w', '140w');
-    if (rawQuery.includes('audifono') || rawQuery.includes('auricular')) targetSubjects.push('audifono', 'conduccion', 'osea', 'pro', 'audio');
-    
-    if (targetSubjects.length > 0) {
-        // La oración debe contener AL MENOS UN término de la categoría destino
-        let hasRelevantTerm = targetSubjects.some(t => rawSentence.includes(t));
-        // Si no tiene nada que ver con la categoría preguntada, aplasta el score
-        if (!hasRelevantTerm) {
-            score *= 0.1;
-        }
-    }
-
-    return { ...sentence, score };
+  knowledgeChunks = raw.map(block => {
+    const lines  = block.split('\n');
+    const title  = lines[0].trim();
+    const body   = lines.slice(1).join(' ').trim();
+    const tokens = tokenize(title + ' ' + body);
+    return { title, text: body || title, tokens };
   });
 
-  // Ordenar de mayor a menor score
-  scoredSentences.sort((a, b) => b.score - a.score);
-  
-  // Umbral estricto para aceptar respuestas.
-  // Bajado de 1.0 a 0.3 para permitir coincidencias TF-IDF simples de 1 palabra rara
-  if (scoredSentences.length > 0 && scoredSentences[0].score > 0.3) {
-    return scoredSentences.slice(0, 5); // Retornar top 5
-  }
-  return [];
+  idfMap  = buildIDF(knowledgeChunks);
+  kbReady = true;
 }
 
-// Generar respuesta sintetizada concatenando hasta 2-3 oraciones top
-function generateAnswer(query) {
-  const topMatches = getBestMatches(query);
-  if (topMatches.length === 0) {
-     return 'No encuentro registros sobre eso en mi banco de memoria. Intenta preguntar sobre compatibilidad, stock, zafiro o envíos.';
+/* TF-IDF cosine-like score entre query y chunk */
+function scoreChunk(chunk, queryTokens, rawQuery) {
+  let score = 0;
+
+  queryTokens.forEach(qt => {
+    const tf = chunk.tokens.filter(t => t === qt).length;
+    if (tf > 0 && idfMap[qt]) score += (1 + Math.log(tf)) * idfMap[qt];
+  });
+
+  // Bonus por coincidencia de texto literal
+  const rawChunk = (chunk.title + ' ' + chunk.text).toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (rawQuery.length > 4 && rawChunk.includes(rawQuery)) score += 2.5;
+
+  // Bonus precio
+  if (rawQuery.includes('precio') || rawQuery.includes('cuest') || rawQuery.includes('valen')) {
+    if (rawChunk.includes('usd') || rawChunk.includes('precio') || rawChunk.includes('cuesta')) score += 1.5;
   }
-  
-  // Tomemos hasta las top 2 - 3 oraciones relevantes
-  let answerParts = [topMatches[0].text];
-  
-  // Umbral ajustado: Solo junta si el score es razonablemente fuerte (>60%)
-  if (topMatches[1] && topMatches[1].score > (topMatches[0].score * 0.6)) {
-     if (!answerParts.includes(topMatches[1].text)) {
-         answerParts.push(topMatches[1].text);
-     }
+  // Boost stock/inventario
+  if (rawQuery.includes('stock') || rawQuery.includes('unidad') || rawQuery.includes('quedan')) {
+    if (rawChunk.includes('unidad') || rawChunk.includes('quedan') || rawChunk.includes('inventario')) score += 3;
   }
-  if (topMatches[2] && topMatches[2].score > (topMatches[0].score * 0.65)) {
-     if (!answerParts.includes(topMatches[2].text)) {
-         answerParts.push(topMatches[2].text);
-     }
-  }
-  
-  return answerParts.join(' ');
+
+  return score;
 }
 
-// UI: Añadir mensaje usuario
+/* Retriever: devuelve los TOP_K chunks más relevantes */
+function retrieve(query) {
+  const queryTokens = tokenize(query);
+  const rawQuery    = query.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  const scored = knowledgeChunks.map(c => ({
+    ...c,
+    score: scoreChunk(c, queryTokens, rawQuery)
+  })).filter(c => c.score > 0.3)
+     .sort((a, b) => b.score - a.score);
+
+  return scored.slice(0, TOP_K);
+}
+
+/* ============================================================
+   MÓDULO GENERATOR — GROQ API
+   Recibe la pregunta + contexto recuperado y genera respuesta
+   ============================================================ */
+async function callGroq(userQuery, contextChunks) {
+  // Construir el contexto como texto plano a partir de los chunks recuperados
+  const context = contextChunks.length
+    ? contextChunks.map((c, i) => `[Fragmento ${i + 1} — ${c.title}]\n${c.text}`).join('\n\n')
+    : 'No se encontró información relevante en la base de datos.';
+
+  const systemPrompt = `Eres el asistente de ventas de Tech-Quest, una tienda clandestina de hardware para smartphones en Neo-Tokio 2026. Tienes un tono experto, directo y levemente cyberpunk.
+
+INSTRUCCIONES ESTRICTAS:
+- Responde ÚNICAMENTE basándote en el contexto proporcionado.
+- Si el contexto no contiene la información, di "No tengo registros sobre eso en mi banco de datos."
+- No inventes precios, especificaciones ni datos que no estén en el contexto.
+- Respuestas cortas y concretas (máximo 3-4 oraciones).
+- Responde siempre en español.`;
+
+  const userMessage = `CONTEXTO RECUPERADO DE LA BASE DE DATOS:
+${context}
+
+PREGUNTA DEL USUARIO:
+${userQuery}`;
+
+  const response = await fetch(GROQ_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type':  'application/json',
+      'Authorization': `Bearer ${GROQ_API_KEY}`,
+    },
+    body: JSON.stringify({
+      model:       GROQ_MODEL,
+      messages:    [
+        { role: 'system', content: systemPrompt },
+        { role: 'user',   content: userMessage  },
+      ],
+      max_tokens:  300,
+      temperature: 0.4,
+    }),
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.error?.message || `Groq error ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data.choices[0].message.content.trim();
+}
+
+/* ============================================================
+   UI HELPERS
+   ============================================================ */
 function appendUserMessage(text) {
   const div = document.createElement('div');
   div.className = 'msg user';
@@ -1166,51 +1146,111 @@ function appendUserMessage(text) {
   chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
-// UI: Añadir mensaje bot
 function appendBotMessage(text) {
   isBotTyping = true;
   const div = document.createElement('div');
   div.className = 'msg bot';
   chatMessages.appendChild(div);
   chatMessages.scrollTop = chatMessages.scrollHeight;
-  
-  let i = 0;
-  // Letra más rápida para formal
-  const typingSpeed = 15; 
 
+  let i = 0;
+  const speed = 14;
   function typeWriter() {
     if (i < text.length) {
-      div.innerHTML = text.substring(0, i+1) + '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+      div.innerHTML = text.substring(0, i + 1) +
+        '<span class="typing-indicator"><span></span><span></span><span></span></span>';
       i++;
       chatMessages.scrollTop = chatMessages.scrollHeight;
-      setTimeout(typeWriter, typingSpeed);
+      setTimeout(typeWriter, speed);
     } else {
-      div.innerHTML = text; // quitar cursor visual
-      isBotTyping = false;
+      div.innerHTML = text;
+      isBotTyping  = false;
     }
   }
-  
-  div.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+  div.innerHTML = '<span class="typing-indicator"><span></span><span></span><span></span></span>';
   setTimeout(typeWriter, 300);
 }
 
-// Enviar pregunta
-function handleSend() {
-  if (isBotTyping) return;
+/* Burbuja de "pensando…" mientras espera la API */
+function showThinking() {
+  const div = document.createElement('div');
+  div.className  = 'msg bot';
+  div.id         = 'thinkingBubble';
+  div.innerHTML  = '<span class="typing-indicator"><span></span><span></span><span></span></span> <em style="font-size:.8rem;color:var(--text-dim)">Consultando banco de datos...</em>';
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+function removeThinking() {
+  const el = document.getElementById('thinkingBubble');
+  if (el) el.remove();
+}
+
+/* ============================================================
+   PIPELINE RAG COMPLETO
+   1. Retriever  → encuentra top-K chunks relevantes
+   2. Generator  → Groq LLM genera respuesta con ese contexto
+   ============================================================ */
+async function handleSend() {
+  if (isBotTyping || !kbReady) return;
   const q = chatInput.value.trim();
   if (!q) return;
 
   chatInput.value = '';
+  chatInput.disabled = true;
+  chatSendBtn.disabled = true;
   appendUserMessage(q);
 
-  const finalResponse = generateAnswer(q);
-  appendBotMessage(finalResponse);
+  try {
+    // ── RETRIEVER ──────────────────────────────────────────
+    const topChunks = retrieve(q);
+
+    // ── GENERATOR ──────────────────────────────────────────
+    showThinking();
+    const answer = await callGroq(q, topChunks);
+    removeThinking();
+
+    appendBotMessage(answer);
+  } catch (err) {
+    removeThinking();
+    appendBotMessage('Error al contactar el generador. Verifica tu conexión o API key.');
+    console.error('RAG Error:', err);
+  } finally {
+    chatInput.disabled  = false;
+    chatSendBtn.disabled = false;
+    chatInput.focus();
+  }
 }
 
-chatBtn.addEventListener('click', () => {
+/* ============================================================
+   INICIALIZACIÓN
+   ============================================================ */
+chatBtn.addEventListener('click', async () => {
   chatWindow.classList.toggle('open');
-  if (chatWindow.classList.contains('open') && (!knowledgeBaseSentences || knowledgeBaseSentences.length === 0)) {
-    loadKnowledge();
+
+  if (chatWindow.classList.contains('open') && !kbReady) {
+    chatInput.disabled   = true;
+    chatSendBtn.disabled = true;
+
+    // Mostrar estado de carga
+    chatMessages.innerHTML = '';
+    const loadMsg = document.createElement('div');
+    loadMsg.className = 'msg bot';
+    loadMsg.innerHTML = '<span class="typing-indicator"><span></span><span></span><span></span></span> <em style="font-size:.8rem;color:var(--text-dim)">Sincronizando base de datos...</em>';
+    chatMessages.appendChild(loadMsg);
+
+    try {
+      await loadKnowledge();
+      chatMessages.innerHTML = '';
+      appendBotMessage('Base de datos sincronizada. Sistema RAG activo. ¿En qué puedo ayudarte?');
+    } catch (e) {
+      chatMessages.innerHTML = '';
+      appendBotMessage('Error al cargar la base de datos. Verifica que conocimiento.txt esté disponible.');
+      console.error(e);
+    }
+
+    chatInput.disabled   = false;
+    chatSendBtn.disabled = false;
+    chatInput.focus();
   } else if (chatWindow.classList.contains('open')) {
     chatInput.focus();
   }
@@ -1221,10 +1261,9 @@ chatInput.addEventListener('keypress', e => {
   if (e.key === 'Enter') handleSend();
 });
 
-// Modificar shortcut para que no cierre el modal del chat el listener global si se está escribiendo
-const oldKeydown = document.onkeydown;
+// Evitar que las flechas del teclado interfieran con el input
 document.addEventListener('keydown', e => {
-  if (document.activeElement.tagName === 'INPUT' && e.key === 'ArrowLeft') e.stopPropagation();
+  if (document.activeElement.tagName === 'INPUT' && e.key === 'ArrowLeft')  e.stopPropagation();
   if (document.activeElement.tagName === 'INPUT' && e.key === 'ArrowRight') e.stopPropagation();
 }, true);
 </script>
